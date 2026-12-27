@@ -13,6 +13,7 @@ import type { Details } from './DetailsForm';
 import Grid from './Grid';
 import NumberBand from './NumberBand';
 import Patterns from './Patterns';
+import NavTabs from './NavTabs';
 import NameLab from './NameLab';
 import YearAhead from './YearAhead';
 import NumberCheck from './NumberCheck';
@@ -128,10 +129,7 @@ export default function LoShuApp({ accounts = true }: { accounts?: boolean }) {
     <div className="ls">
       <header className="ls-top">
         <a href="#top" className="ls-brand">The Numbers Game</a>
-        <nav aria-label="Sections">
-          <a href="#numbers">Numbers</a><a href="#name">Name</a><a href="#patterns">Patterns</a>
-          <a href="#year">Years</a><a href="#check">Check a number</a>
-        </nav>
+        <NavTabs />
         {accounts && <button type="button" className="ls-account" onClick={() => setDialog(true)}>{account ? 'Account' : 'Sign in'}</button>}
       </header>
       {dialog && <AccountDialog account={account} onClose={() => setDialog(false)}
