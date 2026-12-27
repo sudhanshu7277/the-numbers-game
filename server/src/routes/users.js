@@ -1,8 +1,23 @@
-import express from 'express';
-import jwt from 'jsonwebtoken';
-import User from '../models/User.js';
+import express from "express";
+import User from "../models/User.js";
+import Profile from "../models/Profile.js";
+import { requireAdmin, requireUser } from "../middleware/auth.js";
+
 const router = express.Router();
-const auth = (req,res,next)=>{ const token=(req.headers.authorization||'').replace('Bearer ',''); try{ const p=jwt.verify(token, process.env.JWT_SECRET); req.userId=p.sub; req.role=p.role; }catch{} next(); };
-router.get('/me', auth, async (req,res)=>{ if(!req.userId) return res.status(401).json({ error:'Unauthorized' }); const me = await User.findById(req.userId).lean(); res.json(me); });
-router.get('/', auth, async (req,res)=>{ if(req.role!=='admin') return res.status(403).json({ error:'Forbidden' }); const users = await User.find().sort({ createdAt:-1 }).limit(200).lean(); res.json(users); });
+const view = (u) => ({ id: u._id, email: u.email, phone: u.phone, role: u.role, createdAt: u.createdAt, lastLoginAt: u.lastLoginAt });
+
+router.get("/me", requireUser, (req, res) => res.json(view(req.user)));
+
+// Deletes the account and every saved reading in it.
+router.delete("/me", requireUser, async (req, res) => {
+  await Profile.deleteMany({ userId: req.user._id });
+  await User.deleteOne({ _id: req.user._id });
+  res.status(204).end();
+});
+
+router.get("/", requireAdmin, async (req, res) => {
+  const users = await User.find().sort({ createdAt: -1 }).limit(200);
+  res.json(users.map(view));
+});
+
 export default router;

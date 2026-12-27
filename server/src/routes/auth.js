@@ -1,192 +1,127 @@
 import express from "express";
-import jwt from "jsonwebtoken";
 import crypto from "crypto";
 import validator from "validator";
 import nodemailer from "nodemailer";
 import twilioPkg from "twilio";
-
 import User from "../models/User.js";
-import Report from "../models/Report.js";
+import { issueToken } from "../middleware/auth.js";
 import { genCode, hash, isExpired } from "../utils/otp.js";
-import { computeAll, summarize } from "../utils/numerology.js";
 
 const router = express.Router();
+const appUrl = () => process.env.APP_URL || "http://localhost:5173";
+const minutes = (n) => new Date(Date.now() + n * 60 * 1000);
 
-// --- Transporters ---
-const mailer = process.env.SMTP_HOST
-  ? nodemailer.createTransport({
-      host: process.env.SMTP_HOST,
-      port: Number(process.env.SMTP_PORT || 587),
-      secure: false,
-      auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
-    })
-  : null;
+// Created on first use, so environment variables are already loaded.
+let mailer;
+const getMailer = () => {
+  if (mailer === undefined) {
+    mailer = process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS
+      ? nodemailer.createTransport({
+          host: process.env.SMTP_HOST,
+          port: Number(process.env.SMTP_PORT || 587),
+          secure: Number(process.env.SMTP_PORT) === 465,
+          auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
+        })
+      : null;
+  }
+  return mailer;
+};
+let sms;
+const getSms = () => {
+  if (sms === undefined) {
+    sms = process.env.TWILIO_SID && process.env.TWILIO_AUTH && process.env.TWILIO_FROM
+      ? twilioPkg(process.env.TWILIO_SID, process.env.TWILIO_AUTH)
+      : null;
+  }
+  return sms;
+};
 
-const twilio =
-  process.env.TWILIO_SID && process.env.TWILIO_AUTH
-    ? twilioPkg(process.env.TWILIO_SID, process.env.TWILIO_AUTH)
-    : null;
+/** Accepts only a plain email or phone string, so query objects can't be injected. */
+function parseIdentifier(raw) {
+  if (typeof raw !== "string") return null;
+  const s = raw.trim();
+  if (validator.isEmail(s)) return { email: s.toLowerCase() };
+  const phone = s.replace(/[\s().-]/g, "");
+  if (/^\+\d{8,15}$/.test(phone)) return { phone };
+  return null;
+}
 
-// --- JWT helper ---
-const issueToken = (user) =>
-  jwt.sign({ sub: user._id, role: user.role }, process.env.JWT_SECRET, {
-    expiresIn: "7d",
-  });
+async function deliver(who, { subject, text }) {
+  if (who.email && getMailer()) {
+    await getMailer().sendMail({ from: process.env.SMTP_FROM || process.env.SMTP_USER, to: who.email, subject, text });
+  } else if (who.phone && getSms()) {
+    await getSms().messages.create({ from: process.env.TWILIO_FROM, to: who.phone, body: text });
+  } else if (process.env.NODE_ENV === "development") {
+    console.log(`[dev sign-in] ${who.email || who.phone}: ${text}`);
+  } else {
+    return false;
+  }
+  return true;
+}
 
-// --- OTP / Magic Link Request ---
 router.post("/request-otp", async (req, res) => {
-  try {
-    const { identifier, magic } = req.body;
-    if (!identifier) return res.status(400).json({ error: "Identifier required" });
+  const who = parseIdentifier(req.body?.identifier);
+  if (!who) return res.status(400).json({ error: "Enter an email address, or a phone number starting with + and the country code" });
 
-    // find or create user
-    let user = await User.findOne({
-      $or: [{ email: identifier }, { phone: identifier }, { identifiers: identifier }],
-    });
-    if (!user) {
-      user = await User.create({
-        name: "New User",
-        dob: new Date("2000-01-01"),
-        email: identifier.includes("@") ? identifier : undefined,
-        phone: identifier.includes("@") ? undefined : identifier,
-        identifiers: [identifier],
-      });
-    }
+  let user = await User.findOne(who).select("+otpSentAt");
+  if (user?.otpSentAt && Date.now() - user.otpSentAt.getTime() < 45_000)
+    return res.status(429).json({ error: "A code was just sent. Wait a minute before asking for another" });
+  user ??= new User(who);
 
-    // Email flow
-    if (identifier.includes("@")) {
-      if (!mailer) return res.status(500).json({ error: "Email not configured" });
-
-      if (magic) {
-        // Magic link
-        const raw = crypto.randomBytes(32).toString("hex");
-        user.magicTokenHash = hash(raw);
-        user.magicExpires = new Date(Date.now() + 15 * 60 * 1000);
-        await user.save();
-
-        const link = `${process.env.APP_URL || "http://localhost:5173"}/api/auth/magic?token=${raw}`;
-        await mailer.sendMail({
-          from: process.env.SMTP_FROM || process.env.SMTP_USER,
-          to: identifier,
-          subject: "Your Magic Sign-In Link",
-          html: `<p>Click to sign in: <a href="${link}">${link}</a></p><p>Valid 15 minutes.</p>`,
-        });
-
-        return res.json({ ok: true, method: "magic" });
-      }
-
-      // OTP flow
-      const code = genCode();
-      user.otpCodeHash = hash(code);
-      user.otpExpires = new Date(Date.now() + 10 * 60 * 1000);
-      user.otpAttempts = 0;
-      await user.save();
-
-      await mailer.sendMail({
-        from: process.env.SMTP_FROM || process.env.SMTP_USER,
-        to: identifier,
-        subject: "Your Login Code",
-        text: `Your code is ${code} (valid 10 minutes).`,
-      });
-
-      return res.json({ ok: true, method: "email-otp" });
-    }
-
-    // SMS flow
-    if (!twilio) return res.status(500).json({ error: "SMS not configured" });
-
+  const magic = !!who.email && req.body.magic === true;
+  let text;
+  if (magic) {
+    const raw = crypto.randomBytes(32).toString("hex");
+    user.magicTokenHash = hash(raw);
+    user.magicExpires = minutes(15);
+    text = `Sign in to The Numbers Game: ${appUrl()}/api/auth/magic?token=${raw}\nThis link works for 15 minutes.`;
+  } else {
     const code = genCode();
     user.otpCodeHash = hash(code);
-    user.otpExpires = new Date(Date.now() + 10 * 60 * 1000);
+    user.otpExpires = minutes(10);
     user.otpAttempts = 0;
-    await user.save();
-
-    await twilio.messages.create({
-      from: process.env.TWILIO_FROM,
-      to: identifier,
-      body: `Your AI Numerology code: ${code}`,
-    });
-
-    return res.json({ ok: true, method: "sms-otp" });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: "OTP request failed" });
+    text = `Your Numbers Game code is ${code}. It works for 10 minutes.`;
   }
+  user.otpSentAt = new Date();
+
+  if (!(await deliver(who, { subject: "Your sign-in code", text })))
+    return res.status(503).json({ error: `Sign-in by ${who.email ? "email" : "text message"} isn’t set up on this server yet` });
+  await user.save();
+  res.json({ ok: true, method: magic ? "magic" : "code" });
 });
 
-// --- Verify OTP ---
 router.post("/verify-otp", async (req, res) => {
-  try {
-    const { identifier, code, name, dob, gender, email, phone } = req.body;
+  const who = parseIdentifier(req.body?.identifier);
+  const code = String(req.body?.code ?? "").trim();
+  if (!who || !/^\d{6}$/.test(code)) return res.status(400).json({ error: "Enter the six-digit code" });
 
-    const user = await User.findOne({
-      $or: [{ email: identifier }, { phone: identifier }, { identifiers: identifier }],
-    });
-    if (!user) return res.status(400).json({ error: "Invalid code" });
+  // Count the attempt before comparing, in one step, so parallel guesses can't slip past the limit.
+  const user = await User.findOneAndUpdate(
+    { ...who, otpExpires: { $gt: new Date() }, otpAttempts: { $lt: 5 } },
+    { $inc: { otpAttempts: 1 } },
+    { new: true }
+  ).select("+otpCodeHash");
+  if (!user) return res.status(400).json({ error: "That code has expired. Ask for a new one" });
+  if (!user.otpCodeHash || user.otpCodeHash !== hash(code)) return res.status(400).json({ error: "That code isn’t right" });
 
-    if (isExpired(user.otpExpires)) return res.status(400).json({ error: "Expired code" });
-    if (user.otpAttempts >= 5) return res.status(429).json({ error: "Too many attempts" });
-    if (user.otpCodeHash !== hash(code)) {
-      user.otpAttempts = (user.otpAttempts || 0) + 1;
-      await user.save();
-      return res.status(400).json({ error: "Invalid code" });
-    }
-
-    // Success: update user profile
-    if (email && !validator.isEmail(email)) return res.status(400).json({ error: "Invalid email" });
-    if (phone && !validator.isMobilePhone(phone, "any"))
-      return res.status(400).json({ error: "Invalid phone" });
-
-    user.name = name || user.name;
-    if (dob) user.dob = new Date(dob);
-    user.gender = gender || user.gender;
-    if (email) user.email = email;
-    if (phone) user.phone = phone;
-
-    user.identifiers = Array.from(new Set([...(user.identifiers || []), identifier]));
-    user.otpCodeHash = undefined;
-    user.otpExpires = undefined;
-    user.otpAttempts = 0;
-    await user.save();
-
-    // Ensure numerology report exists
-    const hasReport = await Report.exists({ userId: user._id });
-    if (!hasReport) {
-      const nums = computeAll({ name: user.name, dob: user.dob });
-      await Report.create({ userId: user._id, numbers: nums, summary: summarize(nums) });
-    }
-
-    res.json({ token: issueToken(user) });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: "Verification failed" });
-  }
+  await User.updateOne({ _id: user._id }, {
+    $unset: { otpCodeHash: 1, otpExpires: 1, otpSentAt: 1 }, $set: { otpAttempts: 0, lastLoginAt: new Date() },
+  });
+  res.json({ token: issueToken(user) });
 });
 
-// --- Magic Link Verify ---
 router.get("/magic", async (req, res) => {
-  try {
-    const { token } = req.query;
-    if (!token) return res.status(400).send("Missing token");
-
-    const user = await User.findOne({
-      magicTokenHash: hash(token),
-      magicExpires: { $gt: new Date() },
-    });
-    if (!user) return res.status(400).send("Invalid or expired link");
-
-    user.magicTokenHash = undefined;
-    user.magicExpires = undefined;
-    await user.save();
-
-    const jwtToken = issueToken(user);
-    return res.redirect(
-      `${process.env.APP_URL || "http://localhost:5173"}/dashboard?token=${jwtToken}`
-    );
-  } catch (err) {
-    console.error(err);
-    res.status(500).send("Magic link failed");
-  }
+  const { token } = req.query;
+  const user = typeof token === "string" && token
+    ? await User.findOne({ magicTokenHash: hash(token) }).select("+magicTokenHash +magicExpires") : null;
+  if (!user || isExpired(user.magicExpires)) return res.status(400).send("This link has expired. Ask for a new one.");
+  user.magicTokenHash = undefined;
+  user.magicExpires = undefined;
+  user.otpSentAt = undefined;
+  user.lastLoginAt = new Date();
+  await user.save();
+  // In the hash, the token never reaches server logs or the Referer header.
+  res.redirect(`${appUrl()}/#token=${issueToken(user)}`);
 });
 
 export default router;
