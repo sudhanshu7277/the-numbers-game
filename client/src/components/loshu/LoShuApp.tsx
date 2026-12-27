@@ -48,8 +48,6 @@ const fromProfile = (p: Profile): Details => ({
 /** `accounts` turns on sign-in and saved readings, which need the API. */
 export default function LoShuApp({ accounts = true }: { accounts?: boolean }) {
   const [details, setDetails] = useState<Details>(load);
-  const [countKua, setCountKua] = useState(false);
-  const [countName, setCountName] = useState(false);
 
   const [account, setAccount] = useState<Account | null>(null);
   const [saved, setSaved] = useState<Profile[]>([]);
@@ -99,22 +97,22 @@ export default function LoShuApp({ accounts = true }: { accounts?: boolean }) {
     return {
       name, activeName, dob: b, gender: shown.gender,
       driver: driverOf(b), conductor: conductorOf(b), kua, nameNo,
-      grid: buildGrid(b, { kua, name: nameNo, countKua, countName }),
+      grid: buildGrid(b, { kua, name: nameNo }),
     };
-  }, [shown, countKua, countName]);
+  }, [shown]);
 
   const current: ProfileInput = {
-    name: details.name.trim(), chosenName: details.chosenName, dob, gender: details.gender || null, settings: { countKua, countName },
+    name: details.name.trim(), chosenName: details.chosenName, dob, gender: details.gender || null,
   };
   const active = saved.find((p) => p._id === activeId);
   const dirty = !active || JSON.stringify(current) !== JSON.stringify({
     name: active.name, chosenName: active.chosenName ?? '', dob: { day: active.dob.day, month: active.dob.month, year: active.dob.year },
-    gender: active.gender ?? null, settings: { countKua: active.settings.countKua, countName: active.settings.countName },
+    gender: active.gender ?? null,
   });
   const open = (p: Profile) => {
-    setDetails(fromProfile(p)); setCountKua(p.settings.countKua); setCountName(p.settings.countName); setActiveId(p._id); setStatus('');
+    setDetails(fromProfile(p)); setActiveId(p._id); setStatus('');
   };
-  const startNew = () => { setDetails(EMPTY); setCountKua(false); setCountName(false); setActiveId(null); setStatus(''); };
+  const startNew = () => { setDetails(EMPTY); setActiveId(null); setStatus(''); };
   const run = async (job: () => Promise<void>) => { setBusy(true); try { await job(); } catch (e) { failed(e); } setBusy(false); };
   const save = () => run(async () => {
     const p = active ? await api.updateProfile(active._id, current) : await api.createProfile(current);
@@ -158,8 +156,7 @@ export default function LoShuApp({ accounts = true }: { accounts?: boolean }) {
               </div>
             )}
           </div>
-          <Grid reading={reading} example={!valid}
-            countKua={countKua} countName={countName} onCountKua={setCountKua} onCountName={setCountName} />
+          <Grid reading={reading} example={!valid} />
         </section>
         <NumberBand reading={reading} />
         <NameLab key={`${reading.name}|${reading.driver}|${reading.conductor}`} reading={reading} example={!valid}

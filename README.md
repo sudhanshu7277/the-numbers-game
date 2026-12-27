@@ -35,7 +35,6 @@ In development, sign-in codes are printed in the server's terminal if no email i
 | `name`, `chosenName` | as typed, and the respelling they kept |
 | `dob.day/month/year` | separate numbers, so a birthday can't shift with the time zone |
 | `gender` | `female`, `male` or null; only for the Kua formula |
-| `settings.countKua/countName` | whether those digits count in the grid |
 | `numbers` | driver, conductor, Kua, name totals, fit, counts, missing, complete planes. Computed by the server on every save |
 
 To make someone an admin, set `role: "admin"` on their `users` document. The admin page is `/admin`.
@@ -52,7 +51,7 @@ To make someone an admin, set `role: "admin"` on their `users` document. The adm
 ## Rules used
 
 - **Driver**: birth day reduced. **Conductor**: all date digits reduced. Master numbers are reduced too.
-- **Grid**: non-zero date digits + conductor + driver when the day has two digits. Kua and name are optional.
+- **Grid**: non-zero date digits + conductor + driver when the day has two digits + Kua + name number.
 - **Kua**: men 10 − s (9 − s from 2000), women s + 5 (s + 6 from 2000), where s is the reduced last two digits of the year; 5 becomes 2 (men) or 8 (women). Births before Chinese New Year use the previous year.
 - **Name**: Chaldean values; compound totals to 52 after Cheiro.
 - **Friendly numbers**: the common Indian driver–conductor table. Sources contradict each other on 4–4, 4–8 and 8–8, so those are neutral.

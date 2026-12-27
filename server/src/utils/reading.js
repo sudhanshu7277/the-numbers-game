@@ -8,7 +8,7 @@ const PLANES = {
 };
 
 /** The stored numbers for a profile. The chosen spelling, if any, is the one in use. */
-export function computeNumbers({ name, chosenName, dob, gender, settings }) {
+export function computeNumbers({ name, chosenName, dob, gender }) {
   const date = { day: dob.day, month: dob.month, year: dob.year };
   const driver = driverOf(date);
   const conductor = conductorOf(date);
@@ -16,9 +16,7 @@ export function computeNumbers({ name, chosenName, dob, gender, settings }) {
   const own = nameNumber(name || "");
   const chosen = chosenName ? nameNumber(chosenName) : null;
   const active = chosen ?? own;
-  const grid = buildGrid(date, {
-    kua, name: active, countKua: !!settings?.countKua, countName: !!settings?.countName,
-  });
+  const grid = buildGrid(date, { kua, name: active });
   return {
     driver, conductor, kua,
     nameTotal: nameTotal(name || ""), nameNumber: own,

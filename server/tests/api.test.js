@@ -55,6 +55,7 @@ test("sign in, save, edit and delete a reading", async () => {
 
   const put = await call("PUT", `/profiles/${made.data._id}`, { token, body: { chosenName: "Ashaa Verma" } });
   assert.equal(put.data.numbers.chosenNameTotal, 29);
+  assert.deepEqual([put.data.numbers.chosenNameNumber, put.data.numbers.counts[1]], [2, 2]); // the name number counts in the grid
   assert.equal(put.data.name, "Asha Verma");
   assert.deepEqual(put.data.dob, asha.dob);
 

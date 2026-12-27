@@ -4,7 +4,6 @@ import type { Verdict } from '../../../shared/names';
 export interface Account { id: string; email?: string; phone?: string; role: 'user' | 'admin'; createdAt: string; lastLoginAt?: string }
 export interface ProfileInput {
   name: string; chosenName: string; dob: BirthDate; gender: Gender | null;
-  settings: { countKua: boolean; countName: boolean };
 }
 export interface Profile extends ProfileInput {
   _id: string; createdAt: string; updatedAt: string;

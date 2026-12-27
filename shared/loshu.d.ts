@@ -24,13 +24,10 @@ export type Source = 'date' | 'driver' | 'conductor' | 'kua' | 'name';
 export interface Token {
     digit: Digit;
     source: Source;
-    counted: boolean;
 }
 export interface GridOptions {
     kua?: Digit | null;
     name?: Digit | null;
-    countKua?: boolean;
-    countName?: boolean;
 }
 export interface Grid {
     tokens: Token[];
@@ -40,8 +37,8 @@ export interface Grid {
 }
 /**
  * Every non-zero digit of the date, plus the conductor, plus the driver when the
- * day has two digits (for days 1-9 the driver is already in the date).
- * Kua and name number are shown, and only counted when asked.
+ * day has two digits (for days 1-9 the driver is already in the date), plus the
+ * Kua and name numbers when they are known.
  */
 export declare function buildGrid(dob: BirthDate, opts?: GridOptions): Grid;
 export declare const relation: (of: Digit, to: Digit) => Relation;

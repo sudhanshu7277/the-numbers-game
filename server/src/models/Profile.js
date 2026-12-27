@@ -20,10 +20,6 @@ const ProfileSchema = new mongoose.Schema(
     },
     // Only used for the Kua formula
     gender: { type: String, enum: ["female", "male", null], default: null },
-    settings: {
-      countKua: { type: Boolean, default: false },
-      countName: { type: Boolean, default: false },
-    },
 
     // Worked out on every save by the shared engine, never accepted from the client
     numbers: {

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { bestNumbers, reduce } from '../../../../shared/loshu';
+import { DIGITS, bestNumbers, reduce } from '../../../../shared/loshu';
 import { COMPOUNDS, changedLetters, letterValue, nameTotal, suggestNames, verdictFor } from '../../../../shared/names';
 import Fit from './Fit';
 import type { Reading } from './LoShuApp';
@@ -11,7 +11,9 @@ export default function NameLab({ reading, example, onChoose }: { reading: Readi
   const [trial, setTrial] = useState(activeName);
   const [surname, setSurname] = useState(false);
   const [copied, setCopied] = useState('');
-  const missing = grid.missing;
+  // Judge gaps without the current name's own number, since a new spelling would replace it.
+  const missing = useMemo(
+    () => DIGITS.filter((d) => !grid.tokens.some((t) => t.digit === d && t.source !== 'name')), [grid]);
   const targets = bestNumbers(driver, conductor);
   const suggestions = useMemo(
     () => suggestNames(name, { driver, conductor, missing, includeSurname: surname }),
@@ -85,7 +87,7 @@ export default function NameLab({ reading, example, onChoose }: { reading: Readi
               <div className="ls-why">
                 <Fit n={s.root} driver={driver} conductor={conductor} />
                 <p className="ls-quiet">
-                  {[s.fillsMissing && `Brings in ${s.root}, missing from your grid`, s.compound && `${s.total} is ${s.compound[1]}`].filter(Boolean).join('. ')}
+                  {[s.fillsMissing && `Brings in ${s.root}, missing from your birth numbers`, s.compound && `${s.total} is ${s.compound[1]}`].filter(Boolean).join('. ')}
                 </p>
               </div>
               <p className="ls-acts">

@@ -13,8 +13,6 @@ function pick(body = {}) {
   if (body.dob && typeof body.dob === "object")
     out.dob = { day: Number(body.dob.day), month: Number(body.dob.month), year: Number(body.dob.year) };
   if (body.gender !== undefined) out.gender = body.gender || null;
-  if (body.settings && typeof body.settings === "object")
-    out.settings = { countKua: body.settings.countKua === true, countName: body.settings.countName === true };
   return out;
 }
 

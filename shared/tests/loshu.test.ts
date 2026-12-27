@@ -17,10 +17,12 @@ test('published case study: 16 July 1989, male', () => {
   assert.equal(driverOf(dob), 7);
   assert.equal(conductorOf(dob), 5);
   assert.equal(kuaOf(dob, 'male'), 2);
-  const g = buildGrid(dob, { kua: 2 });
+  const g = buildGrid(dob);
   assert.deepEqual(g.missing, [2, 3, 4]);
   assert.deepEqual([g.counts[9], g.counts[7], g.counts[1], g.counts[5]], [2, 2, 2, 1]);
-  assert.deepEqual(buildGrid(dob, { kua: 2, countKua: true }).missing, [3, 4]);
+  // Kua and name number always count once known
+  assert.deepEqual(buildGrid(dob, { kua: 2 }).missing, [3, 4]);
+  assert.deepEqual(buildGrid(dob, { kua: 2, name: 3 }).missing, [4]);
 });
 
 test('single-digit days do not add the driver twice', () => {

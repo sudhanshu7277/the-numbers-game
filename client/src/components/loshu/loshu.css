@@ -91,16 +91,13 @@
 .ls .ls-cell:hover{background:#f8f9fa}
 .ls .ls-cell[aria-pressed=true]::before{content:'';position:absolute;inset:7%;border-radius:18%;background:#eef0f2;z-index:0}
 .ls-digits{position:relative;display:flex;flex-wrap:wrap;justify-content:center;font-weight:800;line-height:.86;font-size:78cqw;letter-spacing:-.03em}
-.ls-digits i,.ls-extra i,.ls-tile i{font-style:normal}
+.ls-digits i,.ls-tile i{font-style:normal}
 .ls-digits i{animation:ls-drop .45s cubic-bezier(.2,1.5,.4,1) backwards}
 .ls-digits i:nth-child(2){animation-delay:.06s}.ls-digits i:nth-child(3){animation-delay:.12s}.ls-digits i:nth-child(n+4){animation-delay:.18s}
 .ls-digits[data-n='2']{font-size:62cqw}.ls-digits[data-n='3']{font-size:46cqw;padding-inline:14cqw}.ls-digits[data-n='4']{font-size:44cqw;padding-inline:16cqw}
 .ls-digits[data-n='5'],.ls-digits[data-n='6']{font-size:38cqw;padding-inline:8cqw}
 .from-driver{color:var(--blue)}.from-conductor{color:var(--red)}.from-kua{color:var(--green)}.from-name{color:var(--yellow)}
 .ls-ghost{position:relative;font-size:62cqw;font-weight:800;line-height:1;color:#fff;-webkit-text-stroke:4px #b4b9bf;paint-order:stroke fill}
-.ls-extra{position:absolute;right:7%;bottom:7%;display:flex;gap:4px}
-.ls-extra i{font-size:13px;line-height:1;font-weight:650;padding:5px 7px;border-radius:7px}
-.tag-kua{background:var(--green-d);color:#fff}.tag-name{background:var(--yellow)}
 @keyframes ls-drop{from{transform:translateY(-40%) scale(.5);opacity:0}}
 .ls-key{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 16px;margin-top:16px!important;font-size:14.5px}
 .ls-key span::before{content:'';display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px;background:var(--ink)}
@@ -108,8 +105,7 @@
 .ls-detail{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:start;max-width:540px;margin:20px auto 0;padding-top:20px;border-top:1px solid var(--line);min-height:126px}
 .ls-detail h2{font-size:20px;letter-spacing:0}
 .ls-big{font-size:64px;line-height:.85;font-weight:800;min-width:.62em;text-align:center}
-.ls-opts{display:flex;flex-wrap:wrap;gap:4px 24px;max-width:540px;margin:14px auto 0;font-size:15px}
-.ls-opts label,.ls-sughead label{display:flex;align-items:center;gap:9px;min-height:44px;cursor:pointer}
+.ls-sughead label{display:flex;align-items:center;gap:9px;min-height:44px;cursor:pointer}
 
 .ls-band{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
 .ls-band article{padding:clamp(24px,3vw,40px) clamp(16px,2.4vw,36px);display:grid;grid-template-rows:auto auto 1fr;gap:10px}

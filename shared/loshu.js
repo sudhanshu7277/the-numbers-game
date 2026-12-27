@@ -49,20 +49,19 @@ export function kuaOf(dob, gender) {
 }
 /**
  * Every non-zero digit of the date, plus the conductor, plus the driver when the
- * day has two digits (for days 1-9 the driver is already in the date).
- * Kua and name number are shown, and only counted when asked.
+ * day has two digits (for days 1-9 the driver is already in the date), plus the
+ * Kua and name numbers when they are known.
  */
-export function buildGrid(dob, opts = {}) {
-    const tokens = dobDigits(dob).filter((d) => d !== 0)
-        .map((d) => ({ digit: d, source: 'date', counted: true }));
+export function buildGrid(dob, { kua = null, name = null } = {}) {
+    const tokens = dobDigits(dob).filter((d) => d !== 0).map((d) => ({ digit: d, source: 'date' }));
     if (dob.day > 9)
-        tokens.push({ digit: driverOf(dob), source: 'driver', counted: true });
-    tokens.push({ digit: conductorOf(dob), source: 'conductor', counted: true });
-    if (opts.kua)
-        tokens.push({ digit: opts.kua, source: 'kua', counted: !!opts.countKua });
-    if (opts.name)
-        tokens.push({ digit: opts.name, source: 'name', counted: !!opts.countName });
-    const counts = Object.fromEntries(DIGITS.map((d) => [d, tokens.filter((t) => t.counted && t.digit === d).length]));
+        tokens.push({ digit: driverOf(dob), source: 'driver' });
+    tokens.push({ digit: conductorOf(dob), source: 'conductor' });
+    if (kua)
+        tokens.push({ digit: kua, source: 'kua' });
+    if (name)
+        tokens.push({ digit: name, source: 'name' });
+    const counts = Object.fromEntries(DIGITS.map((d) => [d, tokens.filter((t) => t.digit === d).length]));
     return {
         tokens, counts,
         present: DIGITS.filter((d) => counts[d] > 0),
