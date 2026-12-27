@@ -141,7 +141,7 @@ export default function LoShuApp({ accounts = true }: { accounts?: boolean }) {
           <div className="ls-intro">
             <h1>Your Lo Shu grid</h1>
             <p className="ls-lead">Enter a birth date and a name. The grid fills in as you type.</p>
-            <DetailsForm value={details} error={error} saved={!!active && !dirty}
+            <DetailsForm value={details} error={error} saved={!!active && !dirty} accounts={accounts} dob={valid ? dob : null}
               onChange={(d) => { setDetails(d); setStatus(''); }} onClear={startNew} />
             {accounts && (
               <div className="ls-saved">
