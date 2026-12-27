@@ -1,27 +1,15 @@
 import mongoose from "mongoose";
 
-export const connectDB = async (uri, dbName) => {
+let connecting = null;
+
+/** Connects once and reuses the connection, so serverless invocations can share it. */
+export const connectDB = async (uri = process.env.MONGODB_URI, dbName = process.env.DB_NAME) => {
+  if (mongoose.connection.readyState === 1) return mongoose.connection;
+  if (!uri) throw new Error("MONGODB_URI is not set");
   mongoose.set("strictQuery", true);
-  const options = {};
-  if (dbName) options.dbName = dbName;
-  await mongoose.connect(uri, options);
+  connecting ??= mongoose
+    .connect(uri, { ...(dbName ? { dbName } : {}), serverSelectionTimeoutMS: 8000 })
+    .finally(() => { connecting = null; });
+  await connecting;
   return mongoose.connection;
 };
-
-
-
-
-
-
-
-// import mongoose from "mongoose";
-
-// export const connectDB = async (uri) => {
-//   mongoose.set("strictQuery", true);
-//   await mongoose.connect(uri, {
-//     dbName: process.env.DB_NAME || "test",
-//   });
-//   console.log("✅ Connected to DB:", mongoose.connection.name);
-//   return mongoose.connection;
-// };
-
