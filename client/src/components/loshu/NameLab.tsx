@@ -9,7 +9,7 @@ const list = (a: number[]) => a.join(', ').replace(/, (\d)$/, ' and $1');
 export default function NameLab({ reading, example, onChoose }: { reading: Reading; example: boolean; onChoose: (name: string) => void }) {
   const { name, activeName, driver, conductor, grid } = reading;
   const [trial, setTrial] = useState(activeName);
-  const [surname, setSurname] = useState(false);
+  const [surname, setSurname] = useState(true);
   const [copied, setCopied] = useState('');
   // Judge gaps without the current name's own number, since a new spelling would replace it.
   const missing = useMemo(
