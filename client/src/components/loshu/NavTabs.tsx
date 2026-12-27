@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 const TABS = [
-  ['top', 'Grid'], ['numbers', 'Numbers'], ['name', 'Name'], ['patterns', 'Patterns'], ['year', 'Years'], ['check', 'Check a number'],
+  ['top', 'Grid'], ['numbers', 'Numbers'], ['name', 'Name'], ['patterns', 'Lines'], ['year', 'Years'], ['check', 'Check a number'],
 ] as const;
 
 /** Section tabs. The highlighted one follows the scroll position. */

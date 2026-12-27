@@ -161,7 +161,7 @@ export default function LoShuApp({ accounts = true }: { accounts?: boolean }) {
         <NumberBand reading={reading} />
         <NameLab key={`${reading.name}|${reading.driver}|${reading.conductor}`} reading={reading} example={!valid}
           onChoose={(chosenName) => setDetails((d) => ({ ...d, chosenName }))} />
-        <Patterns grid={reading.grid} />
+        <Patterns reading={reading} />
         <YearAhead dob={reading.dob} />
         <NumberCheck driver={reading.driver} conductor={reading.conductor} />
         <Method />
