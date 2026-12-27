@@ -21,6 +21,7 @@ In development, sign-in codes are printed in the server's terminal if no email i
 - `shared/` – the Lo Shu engine (`loshu.js`, `names.js`), used by both sides. Types are in the `.d.ts` files beside it; update both.
 - `client/src/components/loshu/` – the app. `client/src/lib/content.ts` holds the meanings.
 - `server/src/` – Express API and Mongoose models.
+- `api/index.js` – the same API as a Vercel function. Set the variables from `server/.env.example` in the Vercel project.
 
 ## Database
 
