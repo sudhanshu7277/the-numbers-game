@@ -14,6 +14,8 @@ npm test
 ```
 
 The calculator works without the API. Only sign-in and saved readings need it.
+Sign-in is hidden for now. To show it, build the client with `VITE_ACCOUNTS=true`
+(locally: `VITE_ACCOUNTS=true npm run dev`; on Vercel: add it as an environment variable and redeploy).
 In development, sign-in codes are printed in the server's terminal if no email is set up.
 
 ## Layout
